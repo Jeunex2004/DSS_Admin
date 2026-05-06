@@ -1,0 +1,74 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum ScenarioType {
+  FAVORABLE
+  NORMAL
+  UNFAVORABLE
+}
+
+enum AlertLevel {
+  GREEN
+  YELLOW
+  RED
+}
+
+model Country {
+  id         Int              @id @default(autoincrement())
+  name       String
+  isoCode    String           @unique
+  isActive   Boolean          @default(true)
+  kpiValues  CountryKpiValue[]
+  scenarios  Scenario[]
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+}
+
+model KpiDefinition {
+  id          Int              @id @default(autoincrement())
+  name        String
+  key         String           @unique
+  description String?
+  weight      Float            @default(0)
+  values      CountryKpiValue[]
+}
+
+model CountryKpiValue {
+  id         Int      @id @default(autoincrement())
+  country    Country  @relation(fields: [countryId], references: [id])
+  countryId  Int
+  kpi        KpiDefinition @relation(fields: [kpiId], references: [id])
+  kpiId      Int
+  value      Float
+  recordedAt DateTime @default(now())
+
+  @@unique([countryId, kpiId])
+}
+
+model AnalysisSession {
+  id         Int        @id @default(autoincrement())
+  name       String
+  scenario   ScenarioType
+  createdAt  DateTime   @default(now())
+  updatedAt  DateTime   @updatedAt
+  scenarios  Scenario[]
+}
+
+model Scenario {
+  id                Int          @id @default(autoincrement())
+  analysisSession   AnalysisSession @relation(fields: [analysisSessionId], references: [id])
+  analysisSessionId Int
+  country           Country      @relation(fields: [countryId], references: [id])
+  countryId         Int
+  type              ScenarioType
+  score             Float
+  alertLevel        AlertLevel
+  explanation       String?
+  createdAt         DateTime     @default(now())
+}
