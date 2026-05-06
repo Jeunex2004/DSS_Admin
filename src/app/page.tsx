@@ -113,10 +113,17 @@ export default function Home() {
   const averageScore = results.length ? results.reduce((acc, country) => acc + country.score, 0) / results.length : 0;
   const averageScorePercent = averageScore * 100;
 
-  const scenarioResults = scenarioTypes.reduce((acc, scenarioType) => {
-    acc[scenarioType] = kpis.length && countries.length ? createScenario(countries, scenarioType, kpis, weights).countries : [];
-    return acc;
-  }, {} as Record<ScenarioType, CountryResult[]>);
+  // Filtrar resultados según el escenario seleccionado
+  const filteredResults = (() => {
+    if (selectedScenario === 'Favorable') {
+      return idealMarkets;
+    } else if (selectedScenario === 'Normal') {
+      return mediumMarkets;
+    } else {
+      // Desfavorable
+      return notRecommendedMarkets;
+    }
+  })();
 
   return (
     <main className="min-h-screen bg-slate-950 text-slate-100">
@@ -183,7 +190,7 @@ export default function Home() {
         </div>
 
         <div className="mt-8 rounded-[32px] border border-slate-800 bg-slate-900 p-6 shadow-2xl shadow-slate-950/60">
-          <RankingChart results={scenarioResults[selectedScenario]} maxItems={5} />
+          <RankingChart results={filteredResults} maxItems={5} />
         </div>
 
         <div className="mt-8 grid gap-6 xl:grid-cols-1">

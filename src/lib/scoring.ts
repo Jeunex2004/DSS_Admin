@@ -105,20 +105,30 @@ export const createScenario = (
   kpis: KpiDefinition[],
   weights: number[],
 ): ScenarioResult => {
-  const allResults = buildResults(baseCountries, kpis, weights);
+  // Apply scenario adjustments to KPI values and return results for all countries
+  const adjustedCountries = baseCountries.map((country) => {
+    // Clone KPIs and apply multipliers depending on scenario
+    const adjustedKpis = country.kpis.map((kpi) => {
+      // Small, deterministic adjustments per scenario type
+      let multiplier = 1;
+      if (scenarioType === 'Favorable') {
+        multiplier = kpi.key === 'tariff' || kpi.key === 'regulatory' ? 0.95 : 1.1;
+      } else if (scenarioType === 'Desfavorable') {
+        multiplier = kpi.key === 'tariff' || kpi.key === 'regulatory' ? 1.05 : 0.9;
+      } else {
+        multiplier = 1;
+      }
+      return { ...kpi, value: kpi.value * multiplier } as CountryKpiValue;
+    });
 
-  let countries: CountryResult[] = [];
-  if (scenarioType === 'Favorable') {
-    countries = allResults.slice(0, 5);
-  } else if (scenarioType === 'Normal') {
-    countries = allResults.slice(5, 10);
-  } else {
-    countries = allResults.slice(10, 15);
-  }
+    return { ...country, kpis: adjustedKpis } as CountryData;
+  });
+
+  const allResults = buildResults(adjustedCountries, kpis, weights);
 
   return {
     type: scenarioType,
-    countries,
+    countries: allResults,
   };
 };
 
