@@ -1,6 +1,5 @@
 ﻿'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import { RankingChart } from '@/components/RankingChart';
 import { createScenario, scenarioTypes } from '@/lib/scoring';
@@ -99,29 +98,50 @@ export default function Home() {
     return (regulatoryKpi?.value ?? 0) >= 55;
   });
 
-  const handleRecalculate = () => {
-    void fetchRanking();
-  };
-
   const idealMarkets = results.filter(
     (country) => country.score >= 0.7 && (country.kpis.find((kpi) => kpi.key === 'regulatory')?.value ?? 0) < 55,
   );
-  const mediumMarkets = results.filter((country) => country.score >= 0.5 && country.score < 0.7);
+  const mediumMarkets = results.filter((country) => 
+    country.score >= 0.5 && country.score < 0.7 && (country.kpis.find((kpi) => kpi.key === 'regulatory')?.value ?? 0) < 55,
+  );
   const notRecommendedMarkets = results.filter(
     (country) => country.score < 0.5 || (country.kpis.find((kpi) => kpi.key === 'regulatory')?.value ?? 0) >= 55,
   );
   const averageScore = results.length ? results.reduce((acc, country) => acc + country.score, 0) / results.length : 0;
   const averageScorePercent = averageScore * 100;
+  const kpiLabelMap: Record<string, string> = {
+    demand: 'Demanda',
+    growth: 'Crecimiento',
+    price: 'Precio',
+  };
 
-  // Filtrar resultados según el escenario seleccionado
+  const roundNumber = (value: number): number | string => {
+    if (!Number.isFinite(value)) return 0;
+    const rounded = Math.round(value * 1000) / 1000;
+    return Number.isInteger(rounded) ? Math.round(rounded) : rounded.toFixed(1);
+  };
+
+  const sortedByScoreDesc = [...results].sort((a, b) => b.score - a.score);
+  const favorableTopMarkets = sortedByScoreDesc.slice(0, 5);
+  const normalTopMarkets = sortedByScoreDesc
+    .filter((country) => {
+      const points = country.score * 100;
+      return points >= 50 && points < 71;
+    })
+    .slice(0, 5);
+  const unfavorableTopMarkets = sortedByScoreDesc
+    .filter((country) => country.score * 100 < 50)
+    .slice(0, 5);
+
+  // Filtrar resultados del gráfico según el escenario seleccionado
   const filteredResults = (() => {
     if (selectedScenario === 'Favorable') {
-      return idealMarkets;
+      return favorableTopMarkets;
     } else if (selectedScenario === 'Normal') {
-      return mediumMarkets;
+      return normalTopMarkets;
     } else {
       // Desfavorable
-      return notRecommendedMarkets;
+      return unfavorableTopMarkets;
     }
   })();
 
@@ -135,15 +155,6 @@ export default function Home() {
               <h1 className="mt-4 text-5xl font-semibold text-white">Misiones Exotics - Soporte de decisiones</h1>
               <p className="mt-4 text-slate-400">Analiza mercados internacionales, compara escenarios y controla el riesgo regulatorio con una interfaz oscura y centrada en la toma de decisiones.</p>
               <div className="mt-6 flex flex-wrap items-center gap-3">
-                <button onClick={handleRecalculate} className="inline-flex items-center justify-center rounded-full bg-emerald-500 px-5 py-3 text-sm font-semibold text-slate-950 transition hover:bg-emerald-400">
-                  Recalcular
-                </button>
-                <Link href="/data-entry" className="inline-flex rounded-full border border-slate-700 bg-slate-950 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white">
-                  Módulo de carga
-                </Link>
-                <Link href="/scenarios" className="inline-flex rounded-full border border-slate-700 bg-slate-950 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:border-slate-500 hover:text-white">
-                  Ver escenarios
-                </Link>
                 <div className="inline-flex rounded-full bg-slate-800 p-1">
                   {scenarioTypes.map((scenarioType) => (
                     <button
@@ -198,19 +209,19 @@ export default function Home() {
             <div className="flex items-center justify-between gap-4">
               <div>
                 <p className="text-sm uppercase tracking-[0.35em] text-slate-400">Destino recomendado</p>
-                <h2 className="mt-4 text-3xl font-semibold text-white">{results[0]?.name ?? 'Sin datos'}</h2>
-                <span className="mt-2 inline-flex rounded-full bg-emerald-500/15 px-3 py-1 text-sm font-semibold text-emerald-300">{results[0] ? `${(results[0].score * 100).toFixed(1)}%` : 'N/A'}</span>
+                <h2 className="mt-4 text-3xl font-semibold text-white">{filteredResults[0]?.name ?? 'Sin datos'}</h2>
+                <span className="mt-2 inline-flex rounded-full bg-emerald-500/15 px-3 py-1 text-sm font-semibold text-emerald-300">{filteredResults[0] ? `${(filteredResults[0].score * 100).toFixed(1)}%` : 'N/A'}</span>
               </div>
               <div className="rounded-3xl bg-slate-950 p-4 text-sm text-slate-300">
                 <p className="font-semibold text-white">Estado</p>
-                <p className="mt-2 text-emerald-300">{results[0] ? (results[0].score >= 0.7 ? 'Ideal' : results[0].score >= 0.55 ? 'Medio' : 'Riesgo') : '--'}</p>
+                <p className="mt-2 text-emerald-300">{filteredResults[0] ? (filteredResults[0].score >= 0.7 ? 'Ideal' : filteredResults[0].score >= 0.55 ? 'Medio' : 'Riesgo') : '--'}</p>
               </div>
             </div>
             <div className="mt-8 grid gap-4 sm:grid-cols-3">
-              {results[0]?.kpis.slice(0, 3).map((kpi) => (
+              {filteredResults[0]?.kpis.slice(0, 3).map((kpi) => (
                 <div key={kpi.key} className="rounded-3xl bg-slate-950 p-5 text-sm text-slate-300">
-                  <p className="font-semibold text-white capitalize">{kpi.key.replace('-', ' ')}</p>
-                  <p className="mt-3 text-2xl font-semibold text-white">{kpi.value}</p>
+                  <p className="font-semibold text-white capitalize">{kpiLabelMap[kpi.key] ?? kpi.key.replace('-', ' ')}</p>
+                  <p className="mt-3 text-2xl font-semibold text-white">{roundNumber(kpi.value)}</p>
                 </div>
               ))}
             </div>
@@ -229,7 +240,7 @@ export default function Home() {
                       <span>{country.name}</span>
                       <span className="font-semibold text-emerald-300">{(country.score * 100).toFixed(1)}%</span>
                     </div>
-                    <p className="mt-2 text-slate-500">Regulatorio: {country.kpis.find((kpi) => kpi.key === 'regulatory')?.value ?? 0}%</p>
+                    <p className="mt-2 text-slate-500">Regulatorio: {roundNumber(country.kpis.find((kpi) => kpi.key === 'regulatory')?.value ?? 0)}%</p>
                   </div>
                 ))
               ) : (
@@ -245,8 +256,11 @@ export default function Home() {
               {mediumMarkets.length ? (
                 mediumMarkets.map((country) => (
                   <div key={country.id} className="rounded-3xl bg-slate-950 p-4 text-sm text-slate-300">
-                    <p className="font-semibold text-white">{country.name}</p>
-                    <p className="mt-1 text-slate-500">{(country.score * 100).toFixed(1)}% • Regulatorio: {country.kpis.find((kpi) => kpi.key === 'regulatory')?.value ?? 0}%</p>
+                    <div className="flex items-center justify-between gap-4">
+                      <p className="font-semibold text-white">{country.name}</p>
+                      <span className="rounded-full bg-amber-500/15 px-3 py-1 text-sm font-semibold text-amber-300">{(country.score * 100).toFixed(1)}%</span>
+                    </div>
+                    <p className="mt-2 text-slate-500">Regulatorio: {roundNumber(country.kpis.find((kpi) => kpi.key === 'regulatory')?.value ?? 0)}%</p>
                   </div>
                 ))
               ) : (
@@ -266,7 +280,7 @@ export default function Home() {
                       <p className="font-semibold text-white">{country.name}</p>
                       <span className="rounded-full bg-rose-500/15 px-3 py-1 text-sm font-semibold text-rose-300">{(country.score * 100).toFixed(1)}%</span>
                     </div>
-                    <p className="mt-1 text-slate-500">Regulatorio: {country.kpis.find((kpi) => kpi.key === 'regulatory')?.value ?? 0}%</p>
+                    <p className="mt-1 text-slate-500">Regulatorio: {roundNumber(country.kpis.find((kpi) => kpi.key === 'regulatory')?.value ?? 0)}%</p>
                   </div>
                 ))
               ) : (

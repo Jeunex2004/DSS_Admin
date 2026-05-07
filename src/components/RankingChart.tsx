@@ -1,16 +1,24 @@
 import { Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts';
-import type { CountryResult, ScenarioType } from '@/types/dss';
+import type { CountryResult } from '@/types/dss';
 
 interface RankingChartProps {
   results: CountryResult[];
   maxItems?: number;
+  title?: string;
 }
 
-const alertColor = (level: CountryResult['alertLevel']) => {
-  return level === 'GREEN' ? '#16a34a' : level === 'YELLOW' ? '#f59e0b' : '#ef4444';
+const scoreColor = (score: number) => {
+  const points = score * 100;
+  if (points >= 71) {
+    return '#16a34a';
+  }
+  if (points >= 50) {
+    return '#f59e0b';
+  }
+  return '#ef4444';
 };
 
-export function RankingChart({ results, maxItems }: RankingChartProps) {
+export function RankingChart({ results, maxItems, title = 'Ranking de Mercados' }: RankingChartProps) {
   const displayResults = maxItems ? results.slice(0, maxItems) : results;
   const chartHeight = Math.max(250, displayResults.length * 40 + 50);
 
@@ -18,7 +26,7 @@ export function RankingChart({ results, maxItems }: RankingChartProps) {
     <div className="rounded-3xl border border-slate-800 bg-slate-950 p-6 shadow-xl shadow-slate-950/40">
       <div className="mb-4 flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl font-semibold text-slate-100">Ranking de Mercados</h2>
+          <h2 className="text-xl font-semibold text-slate-100">{title}</h2>
           <p className="text-sm text-slate-400">Comparativa basada en puntaje final y riesgo regulatorio.</p>
         </div>
       </div>
@@ -31,7 +39,7 @@ export function RankingChart({ results, maxItems }: RankingChartProps) {
             <Tooltip formatter={(value: number) => `${(value * 100).toFixed(1)}%`} contentStyle={{ backgroundColor: '#0f172a', borderColor: '#334155', color: '#e2e8f0' }} itemStyle={{ color: '#e2e8f0' }} cursor={{ fill: 'rgba(148, 163, 184, 0.1)' }} />
             <Bar dataKey="score" radius={[12, 12, 12, 12]} isAnimationActive={false}>
               {displayResults.map((entry) => (
-                <Cell key={entry.id} fill={alertColor(entry.alertLevel)} />
+                <Cell key={entry.id} fill={scoreColor(entry.score)} />
               ))}
             </Bar>
           </BarChart>

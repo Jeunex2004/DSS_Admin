@@ -110,11 +110,12 @@ export const createScenario = (
     // Clone KPIs and apply multipliers depending on scenario
     const adjustedKpis = country.kpis.map((kpi) => {
       // Small, deterministic adjustments per scenario type
+      // Note: regulatory and tariff remain constant across scenarios
       let multiplier = 1;
       if (scenarioType === 'Favorable') {
-        multiplier = kpi.key === 'tariff' || kpi.key === 'regulatory' ? 0.95 : 1.1;
+        multiplier = kpi.key === 'tariff' || kpi.key === 'regulatory' ? 1 : 1.1;
       } else if (scenarioType === 'Desfavorable') {
-        multiplier = kpi.key === 'tariff' || kpi.key === 'regulatory' ? 1.05 : 0.9;
+        multiplier = kpi.key === 'tariff' || kpi.key === 'regulatory' ? 1 : 0.9;
       } else {
         multiplier = 1;
       }

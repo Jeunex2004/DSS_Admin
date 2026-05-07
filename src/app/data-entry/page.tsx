@@ -1,6 +1,5 @@
 ﻿'use client';
 
-import Link from 'next/link';
 import { useEffect, useState } from 'react';
 import type { CountryData, CountryResult, KpiDefinition, ScenarioType } from '@/types/dss';
 
@@ -18,6 +17,7 @@ export default function DataEntryPage() {
   const [error, setError] = useState<string | null>(null);
   const [scenario, setScenario] = useState<ScenarioType>(defaultScenario);
   const [lastUpdated, setLastUpdated] = useState<string>(new Date().toLocaleString('es-AR'));
+  const [countrySearch, setCountrySearch] = useState('');
 
   useEffect(() => {
     const fetchInitialData = async () => {
@@ -34,7 +34,10 @@ export default function DataEntryPage() {
         const saved = typeof window !== 'undefined' ? window.localStorage.getItem(LOCAL_COUNTRIES_KEY) : null;
         const savedVersion = typeof window !== 'undefined' ? window.localStorage.getItem(LOCAL_COUNTRIES_VERSION_KEY) : null;
         const storedCountries = saved ? (JSON.parse(saved) as CountryData[]) : null;
-        const useStoredCountries = savedVersion === CURRENT_COUNTRIES_VERSION && storedCountries && storedCountries.length === countryData.length;
+        const useStoredCountries =
+          savedVersion === CURRENT_COUNTRIES_VERSION &&
+          Array.isArray(storedCountries) &&
+          storedCountries.length > 0;
         const initialCountries = useStoredCountries ? storedCountries : countryData;
 
         setKpis(kpiData);
@@ -69,6 +72,14 @@ export default function DataEntryPage() {
   ].filter(Boolean) as string[];
   const hasValidationError = validationMessages.length > 0;
   const canRecalculate = !hasValidationError;
+  const normalizedCountrySearch = countrySearch.trim().toLowerCase();
+  const filteredCountries = normalizedCountrySearch
+    ? countries.filter(
+        (country) =>
+          country.name.toLowerCase().includes(normalizedCountrySearch) ||
+          country.isoCode.toLowerCase().includes(normalizedCountrySearch),
+      )
+    : countries;
 
   const [saveMessage, setSaveMessage] = useState<string | null>(null);
 
@@ -229,15 +240,26 @@ export default function DataEntryPage() {
 
         <div className="grid gap-6 xl:grid-cols-[1.4fr_1fr]">
           <section className="rounded-[32px] border border-slate-800 bg-slate-900 p-6 shadow-xl shadow-slate-950/40">
+            <div className="mb-4">
+              <label htmlFor="country-search" className="mb-2 block text-sm font-semibold text-slate-300">
+                Buscar país cargado
+              </label>
+              <input
+                id="country-search"
+                type="text"
+                value={countrySearch}
+                onChange={(event) => setCountrySearch(event.target.value)}
+                placeholder="Ej. España o USA"
+                className="w-full rounded-3xl border border-slate-700 bg-slate-950 px-4 py-3 text-sm text-white outline-none transition focus:border-emerald-400"
+              />
+            </div>
+
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
                 <h2 className="text-xl font-semibold text-white">Mercados cargados</h2>
                 <p className="mt-2 text-slate-400">Edita KPI por país o agrega nuevos mercados para el análisis.</p>
               </div>
               <div className="flex flex-wrap items-center gap-3">
-                <Link href="/" className="rounded-full bg-slate-800 px-5 py-3 text-sm font-semibold text-slate-200 transition hover:bg-slate-700">
-                  Volver al Dashboard
-                </Link>
                 <button
                   type="button"
                   onClick={handleAddCountry}
@@ -251,7 +273,7 @@ export default function DataEntryPage() {
 
 
             <div className="mt-6 space-y-4">
-              {countries.map((country) => (
+              {filteredCountries.map((country) => (
                 <div key={country.id} className="rounded-[28px] border border-slate-800 bg-slate-950 p-5 shadow-sm">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="space-y-2 w-full sm:max-w-lg">
@@ -266,10 +288,6 @@ export default function DataEntryPage() {
                       <p className="text-sm text-slate-500">ISO: {country.isoCode || 'pendiente'}</p>
                     </div>
                     <div className="flex flex-col gap-2 sm:items-end">
-                      <div className="inline-flex items-center gap-2 rounded-full bg-slate-800 px-3 py-2 text-sm text-slate-300">
-                        <span className="font-semibold">Escenario:</span>
-                        <span className="text-emerald-300">{scenario}</span>
-                      </div>
                       <button
                         type="button"
                         onClick={() => handleRemoveCountry(country.id)}
@@ -295,6 +313,11 @@ export default function DataEntryPage() {
                   </div>
                 </div>
               ))}
+              {filteredCountries.length === 0 ? (
+                <div className="rounded-[28px] border border-slate-800 bg-slate-950 p-5 text-sm text-slate-400">
+                  No se encontraron países cargados con ese criterio de búsqueda.
+                </div>
+              ) : null}
             </div>
           </section>
 
